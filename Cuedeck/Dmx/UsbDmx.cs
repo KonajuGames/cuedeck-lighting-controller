@@ -602,7 +602,8 @@ sealed unsafe class Ftd2xx : IFtdi
     /// </summary>
     public static Ftd2xx? Load()
     {
-        foreach (var name in new[] { "ftd2xx.dll", "ftd2xx64.dll" })
+        // FTDI's installer for the Mac puts its library in /usr/local/lib.
+        foreach (var name in OperatingSystem.IsMacOS() ? new[] { "/usr/local/lib/libftd2xx.dylib", "libftd2xx.dylib" } : ["ftd2xx.dll", "ftd2xx64.dll"])
             if (NativeLibrary.TryLoad(name, out var lib))
                 try
                 {

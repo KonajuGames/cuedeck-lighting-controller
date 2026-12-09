@@ -106,11 +106,26 @@ sealed unsafe class Libusb : ILibusb, IDisposable
     }
 
     /// <summary>
+    /// Where libusb's looked for: beside the executable on Windows (or wherever Windows finds DLLs); on a Mac, the copy
+    /// Cuedeck.app carries, then Homebrew's (brew install libusb), for a build run from its folder.
+    /// </summary>
+    static IEnumerable<string> Names =>
+        OperatingSystem.IsMacOS()
+            ?
+            [
+                Path.Combine(AppContext.BaseDirectory, "..", "Frameworks", "libusb-1.0.0.dylib"),
+                "/opt/homebrew/opt/libusb/lib/libusb-1.0.0.dylib",
+                "/usr/local/opt/libusb/lib/libusb-1.0.0.dylib",
+                "libusb-1.0.0.dylib",
+            ]
+            : ["libusb-1.0.dll", "libusb-1.0"];
+
+    /// <summary>
     /// libusb, started, or null if it isn't installed (or isn't whole, or won't start).
     /// </summary>
     public static Libusb? Load()
     {
-        foreach (var name in new[] { "libusb-1.0.dll", "libusb-1.0" })
+        foreach (var name in Names)
             if (NativeLibrary.TryLoad(name, out var lib))
                 try
                 {

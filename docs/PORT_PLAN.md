@@ -17,7 +17,7 @@
 | UI panels: `dmx_controller` (shell), `universe_panel`, `cue_list_panel`, `chase_list_panel`, `effects_panel`, `sound_panel`, `groups_panel`, `faders_panel`, `fader_bank`, `palettes_panel`, `dmx_output_panel`, `triggers_dialog`, `options_dialog`, `music_browser_panel`, `music_timeline`, `position_editor`, `position_list`, `dj_perform_panel`, `structure_bar`, `wave_heatmap`, `xy_pad` | ~16k | **Rewrite** on Cuepoint's `Element` / `Root` / `Batch` UI. The behaviour is the spec; the code underneath changes completely (see §3). |
 | 3D visualizer: `visualizer_panel`, `fixture_view` | ~1.7k | **Rewrite** with a new 3D Vulkan pass. This is the biggest new-engineering item (see §5). |
 
-Cuepoint is Windows-only (WinMidi, Media Foundation, WASAPI, Win32 window chrome), while sLight also ran on macOS and Linux. **The port targets Windows only.** The platform-specific code stays behind small interfaces (`IMidiPorts`, `IPcmSink`, a capture interface), so another OS could be added later.
+Cuepoint is Windows-only (WinMidi, Media Foundation, WASAPI, Win32 window chrome), while sLight also ran on macOS and Linux. **The port targets Windows only.** The platform-specific code stays behind small interfaces (`IMidiPorts`, `IPcmSink`, a capture interface), so another OS could be added later. *Since then:* Cuepoint gained a Mac build, and Cuedeck followed it (§7.9).
 
 ## 2. Project layout
 
@@ -429,6 +429,19 @@ Gaussian passes, and tone mapped by Cuedeck's highlight roll-off rather than ACE
 half-float image (resolved from 4× MSAA) for it. With nothing bright in view it lifts the picture by about 2% (the
 bloom setting), as Godot's does. Tried in the app: the passes line up with the beams, the right way up, with the glow
 turned up for a look; the README and guide's visualizer shots taken again with it.
+
+### 7.9 The Mac build
+
+Apple Silicon Macs, as Cuepoint's Mac build, whose pieces came across (see FRAMEWORK.md): Vulkan on MoltenVK, carried
+in `Cuedeck.app` with the loader (`tools/package-mac.sh`, run for each release tag by `.github/workflows/release-mac.yml`);
+a Retina screen drawn at two pixels a point (`WindowSizing`); CoreMIDI (`MacMidi`, reading bytes through `MidiBytes`,
+which unlike Cuepoint's keeps the clock for the tempo); Core Audio for songs SDL_mixer can't decode; SDL's recording
+devices for Sound Reactive (`SdlInput`); Bonjour for OS2L (`MacMdnsAdvertiser`); the Mac's menu bar and full screen;
+D2XX's and libusb's Mac libraries for USB DMX; and the Mac's folders for sLight's files and Cuepoint's library.
+The shortcuts and menus say Cmd where a Mac's is Cmd, and the visualizer's pop-out window is drawn at the main
+window's scale (it was at 100% whatever the screen size). Video recording, the screenshot tool's sound and the tour
+stay Windows only (Media Foundation, WASAPI loopback). Built and tested on Windows; the Mac half is untried until it
+runs on a Mac or the workflow.
 
 Phases 1 and 2 are the critical path; 3–5 can then go in any order, and 6 can start alongside them once phase 1's `DmxRender` exists.
 

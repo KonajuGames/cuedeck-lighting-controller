@@ -16,7 +16,7 @@
          tab. Raise the version for each release; the build adds the commit it was made from to the informational version. -->
     <Version>1.0.0</Version>
     <AssemblyTitle>Cuedeck Lighting Controller</AssemblyTitle>
-    <Description>DMX lighting controller for Windows: cues, chases, effects and faders over a patch of real fixtures, a live 3D visualizer, and light shows for each song played live with VirtualDJ or Cuepoint.</Description>
+    <Description>DMX lighting controller for Windows and the Mac: cues, chases, effects and faders over a patch of real fixtures, a live 3D visualizer, and light shows for each song played live with VirtualDJ or Cuepoint.</Description>
     <Authors>Steve 'Sly' Williams</Authors>
     <Company>Konaju Games</Company>
     <Copyright>Copyright (c) 2026 Steve 'Sly' Williams</Copyright>
@@ -35,8 +35,8 @@
   </ItemGroup>
 
   <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
-    <!-- A release package (dotnet publish -r win-x64, as tools\package.ps1 does) carries the .NET runtime with it, so
-         it runs on a computer without .NET installed. -->
+    <!-- A release package (dotnet publish -r win-x64 or osx-arm64, as tools\package.ps1 and tools/package-mac.sh do)
+         carries the .NET runtime with it, so it runs on a computer without .NET installed. -->
     <SelfContained>true</SelfContained>
   </PropertyGroup>
 
@@ -72,6 +72,18 @@
     <Using Include="Cue.Framework.UI" />
     <Using Include="Cue.Framework.Window" />
   </ItemGroup>
+
+  <!-- Built on a Mac without a platform, as a debug build is, Homebrew's Vulkan loader goes beside the executable, where
+       BRUTAL's Vulkan finds it before any older one in /usr/local/lib; MacVulkanLoader hands GLFW the same one.
+       Cuedeck.app carries its own (tools/package-mac.sh). -->
+  <Target Name="CopyHomebrewVulkanLoader" AfterTargets="Build" Condition="'$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">
+    <ItemGroup>
+      <HomebrewVulkanLoader Include="/opt/homebrew/opt/vulkan-loader/lib/libvulkan.1.dylib" Condition="Exists('/opt/homebrew/opt/vulkan-loader/lib/libvulkan.1.dylib')" />
+      <HomebrewVulkanLoader Include="/usr/local/opt/vulkan-loader/lib/libvulkan.1.dylib" Condition="'@(HomebrewVulkanLoader)' == '' and Exists('/usr/local/opt/vulkan-loader/lib/libvulkan.1.dylib')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(HomebrewVulkanLoader)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <Warning Condition="'@(HomebrewVulkanLoader)' == ''" Text="Homebrew's Vulkan loader wasn't found, so Cuedeck may not start from its build folder: brew install vulkan-loader molten-vk" />
+  </Target>
 
   <ItemGroup>
     <!-- The tests reach the app's own classes, which are internal to it. -->

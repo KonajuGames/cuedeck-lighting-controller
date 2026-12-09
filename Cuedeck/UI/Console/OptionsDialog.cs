@@ -302,12 +302,16 @@ sealed class OptionsDialog : Panel
         _dj.Selected = _settings.DjSoftware;
         _slight.Visible = SlightFolders.Count > 0;
         _restartNote.Visible = Drawn(_size.Selected) != RunningScale;
+        // Paths as each system writes them: Cuepoint's own folder is in Application Support on a Mac.
+        var mac = OperatingSystem.IsMacOS();
+        var slash = mac ? "/" : "\\";
+        var cuepointFolder = mac ? "~/Library/Application Support/Cuepoint/library.json" : @"%LOCALAPPDATA%\Cuepoint\library.json";
         _hint.Text = _settings.DjSoftware == DjSoftware.Cuepoint
-            ? "Songs' beat grids, keys and tempos come from Cuepoint's library files (%LOCALAPPDATA%\\Cuepoint\\library.json, and "
-                + "\\Cuepoint\\library.json on each drive), and DJ Edit Mode lists its virtual folders (the .m3u8 files in "
-                + "Cuepoint\\VirtualFolders). DJ Perform Mode follows Cuepoint's decks over OS2L."
-            : "Songs' beat grids, keys and tempos come from VirtualDJ's databases (database.xml in Documents\\VirtualDJ, and "
-                + "\\VirtualDJ on each drive), and DJ Edit Mode lists its Virtual Folders (MyLists). DJ Perform Mode follows "
+            ? $"Songs' beat grids, keys and tempos come from Cuepoint's library files ({cuepointFolder}, and "
+                + $"{slash}Cuepoint{slash}library.json on each drive), and DJ Edit Mode lists its virtual folders (the .m3u8 files in "
+                + $"Cuepoint{slash}VirtualFolders). DJ Perform Mode follows Cuepoint's decks over OS2L."
+            : $"Songs' beat grids, keys and tempos come from VirtualDJ's databases (database.xml in Documents{slash}VirtualDJ, and "
+                + $"{slash}VirtualDJ on each drive), and DJ Edit Mode lists its Virtual Folders (MyLists). DJ Perform Mode follows "
                 + "VirtualDJ's decks over OS2L.";
         // The box keeps one size whichever tab's showing, that of the largest page, so it doesn't jump about.
         var largest = float2.Zero;

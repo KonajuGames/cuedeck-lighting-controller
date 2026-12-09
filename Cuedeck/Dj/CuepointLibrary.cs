@@ -40,7 +40,8 @@ sealed class CuepointLibrary
     public static List<(string Dir, string Root)> FindAppDirs()
     {
         var output = new List<(string, string)>();
-        var local = Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "";
+        // %LOCALAPPDATA% on Windows, Application Support on a Mac: where Cuepoint keeps its own.
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (local != "")
         {
             var d = Gd.PathJoin(local.Replace('\\', '/'), APP_DIR);

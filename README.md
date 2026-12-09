@@ -2,7 +2,7 @@
 
 ![Cuedeck with the 3D Visualizer showing a moving-head rig](docs/screenshot.png)
 
-Cuedeck is a DMX lighting controller for Windows: a console of cues, chases, effects, sound reactions, groups,
+Cuedeck is a DMX lighting controller for Windows and the Mac: a console of cues, chases, effects, sound reactions, groups,
 palettes and faders over a patch of real fixtures, a live 3D visualizer of the rig, and light shows built for each
 song in your music library and played live as VirtualDJ or Cuepoint plays them. Each universe goes out over
 **Art-Net**, **sACN (E1.31)** or a **USB DMX interface** (Enttec Open DMX and DMX USB Pro, or the anyma uDMX).
@@ -32,7 +32,7 @@ lists what it does.
 - **Chases**: captured steps cycled at a tempo, with crossfade and direction, or stepped on the beat.
 - **Effects**: sine, triangle, sawtooth, square and random waves on one kind of channel, fanned across fixtures,
   around a fixed centre or each channel's own level, at their own rate or the tempo clock's.
-- **Sound**: any Windows input's bass, mid, treble and level, a beat detector and spectrogram, and reactors that put
+- **Sound**: any audio input's bass, mid, treble and level, a beat detector and spectrogram, and reactors that put
   them on fixtures, in Sound Reactive mode.
 - **Groups**, **palettes** (colour, position, beam) and **playback faders** (cue submasters, chases, group masters,
   effects), the faders learnable from a MIDI controller's CCs, pitch bends and notes.
@@ -50,7 +50,7 @@ lists what it does.
   dragging or by numbers, with undo.
 - Three looks, chosen in the options: Dark, Light for daylight, and High contrast for bright rooms, shared with
   Cuepoint. The 3D visualizer, the timeline, waveforms and meters stay dark in every look.
-- A screen size in the options, from 100% to 200% (as Windows has it for the screen to begin with), for a 4K screen
+- A screen size in the options, from 100% to 200% (as Windows has it for the screen to begin with; on a Mac, the size everything else is), for a 4K screen
   or one seen from further away, shared with Cuepoint: everything's drawn bigger, its text and the 3D view sharp at
   that size. It changes the next time Cuedeck starts; `--scale 1.5` tries one for a single run.
 - Every keyboard shortcut over the screen with **?**, or from **Help > Keyboard Shortcuts**.
@@ -76,7 +76,8 @@ lists what it does.
 
 ## Running it
 
-You need Windows, the .NET 10 SDK and a GPU with Vulkan 1.3 drivers, and
+You need Windows or an Apple Silicon Mac, the .NET 10 SDK and a GPU with Vulkan 1.3 drivers (on a Mac, MoltenVK and
+the Vulkan loader from Homebrew: `brew install molten-vk vulkan-loader`, and `libusb` too for USB DMX), and
 [cue-framework](https://github.com/KonajuGames/cue-framework) checked out beside this repository (as `..\cue-framework`), for the window,
 rendering and UI code Cuedeck shares with Cuepoint.
 
@@ -95,10 +96,12 @@ the name in the title bar, and under **Options → About** with the commit it wa
 the website. `Cuedeck.exe --version` says the same on the command line.
 
 Debug builds turn on Vulkan's validation layers when the Vulkan SDK is installed. Cuedeck keeps its settings,
-autosaves, custom fixture profiles, renders and error log in `%LOCALAPPDATA%\Cuedeck`.
+autosaves, custom fixture profiles, renders and error log in `%LOCALAPPDATA%\Cuedeck`, or
+`~/Library/Application Support/Cuedeck` on a Mac.
 
 Coming from sLight, open your shows as they are. sLight's own files (its custom fixture profiles and their models,
-settings, remembered folders, preset and last show, in `%APPDATA%\Godotpp_userdata\sLight`) are offered for import
+settings, remembered folders, preset and last show, in `%APPDATA%\Godotpp_userdata\sLight`, or
+`~/Library/Application Support/Godot/app_userdata/sLight` on a Mac) are offered for import
 at Cuedeck's first start, and under **Options → General → Import from sLight** any time; nothing of either app's is overwritten.
 
 1. On the **Patch** tab's **Universe 1** page, pick an **Output**, set its target (for Art-Net, the IP, port and
@@ -135,7 +138,9 @@ Each universe's **Output** chooses where its frames go.
   (`libusb-1.0.dll`, beside Cuedeck or on the path), with a libusb or WinUSB driver bound to the interface (the
   uDMX's own installer, or [Zadig](https://zadig.akeo.ie); swapping an FTDI interface's driver that way stops D2XX
   seeing it). With neither library, the USB output isn't offered. **Auto** guesses the interface's kind from its name.
-  An interface that can't be opened leaves its universe on Art-Net.
+  An interface that can't be opened leaves its universe on Art-Net. On a Mac, D2XX is FTDI's `libftd2xx.dylib` in
+  `/usr/local/lib`, and Cuedeck.app carries libusb; the Mac's own FTDI serial driver may hold an FTDI interface, in
+  which case libusb can't claim it, but a uDMX needs nothing.
 
 ## Screenshots
 
@@ -172,6 +177,23 @@ powershell -File tools\package.ps1 [-SkipTests]
 ```
 
 `Cuedeck.exe --version` says which build it is, with the commit it was built from, so package after committing.
+
+The Mac's is `Cuedeck.app` for Apple Silicon, carrying the .NET runtime, MoltenVK (Vulkan on Metal) and libusb, signed
+ad hoc and zipped with the same documents as `artifacts/Cuedeck-<version>-macos-arm64.zip`. Build it on a Mac with
+the .NET 10 SDK and `brew install molten-vk vulkan-loader libusb`:
+
+```bash
+tools/package-mac.sh [--skip-tests]
+```
+
+`CUEDECK_SIGN_IDENTITY` names a signing certificate to use instead, so macOS remembers the microphone and local
+network permissions from one build to the next. Pushing a version tag (`v1.1.0`) has
+[the Mac workflow](.github/workflows/release-mac.yml) test, build and attach it to that release on GitHub's Mac
+runners; it can be run by hand too.
+
+On a Mac, the menus are also on the Mac's menu bar, Ctrl + Cmd + F takes the window full screen, Cmd stands in for
+Ctrl in every shortcut, and MIDI is CoreMIDI's, sound input is Core Audio's and OS2L is advertised over Bonjour. The
+visualizer's video recording (Media Foundation), the screenshot tool's recorded sound and the tour are Windows only.
 
 ## Tests
 

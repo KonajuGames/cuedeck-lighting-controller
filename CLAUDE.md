@@ -15,6 +15,9 @@ A change there is a change to Cuepoint too: build and test both apps after one. 
 - Build: `dotnet build Cuedeck.slnx`
 - Test: `dotnet test Cuedeck.slnx`
 - Run: `dotnet run --project Cuedeck`
+- Release zips: `powershell -File tools\package.ps1` (Windows); `tools/package-mac.sh` on an Apple Silicon Mac with
+  `brew install molten-vk vulkan-loader libusb`, or the Mac workflow, which runs it for each `v*` tag. Mac-only code
+  (`Mac*.cs`, `SdlInput`, `CoreAudioDecoder`) can't be tried here: say so when changing it.
 - Screenshots for the README and user guide: `dotnet run --project Cuedeck -- --capture docs/img [name ...]`, then move
   `docs/img/screenshot.png` to `docs/`. It runs on a scratch app folder with a demo rig and made-up songs.
 - Video tour: `dotnet run --project Cuedeck -c Release -- --tour <folder> --ffmpeg <ffmpeg.exe>`, then

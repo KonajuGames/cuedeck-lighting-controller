@@ -139,9 +139,9 @@ sealed class VisualizerView : Region, IScene3DSource, IPointerHook
 
         var scene = _toolbar.Add(new Flow(8));
         _lines = [look, camera, scene];
-        _undo = scene.Add(new Button(fonts.Body, "Undo") { Padding = 4, Tooltip = "Undo the last move (Ctrl+Z)" });
+        _undo = scene.Add(new Button(fonts.Body, "Undo") { Padding = 4, Tooltip = $"Undo the last move ({GlfwUiInput.CtrlName}+Z)" });
         _undo.Clicked += _ => Scene.Undo();
-        _redo = scene.Add(new Button(fonts.Body, "Redo") { Padding = 4, Tooltip = "Redo the move undone (Ctrl+Y)" });
+        _redo = scene.Add(new Button(fonts.Body, "Redo") { Padding = 4, Tooltip = $"Redo the move undone ({GlfwUiInput.CtrlName}+Y)" });
         _redo.Clicked += _ => Scene.Redo();
         var addTruss = scene.Add(new Button(fonts.Body, "Add Truss") { Padding = 4 });
         addTruss.Clicked += _ => Scene.AddTruss();

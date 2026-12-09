@@ -111,9 +111,12 @@ sealed class Os2lServer : IDisposable
     public string ServiceName { get; set; } = "Cuedeck";
 
     /// <summary>
-    /// Makes the advertiser (the system's DNS-SD on Windows; null where there's none).
+    /// Makes the advertiser (the system's DNS-SD on Windows, Bonjour on a Mac; null where there's none).
     /// </summary>
-    public Func<IMdnsAdvertiser?> MakeAdvertiser { get; set; } = () => OperatingSystem.IsWindows() ? new WindowsMdnsAdvertiser() : null;
+    public Func<IMdnsAdvertiser?> MakeAdvertiser { get; set; } = () =>
+        OperatingSystem.IsWindows() ? new WindowsMdnsAdvertiser()
+        : OperatingSystem.IsMacOS() ? new MacMdnsAdvertiser()
+        : null;
 
     /// <summary>
     /// The last value reported for each subscribed query.

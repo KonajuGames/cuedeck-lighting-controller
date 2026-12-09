@@ -59,11 +59,13 @@ sealed class SlightImport(string to)
 
     /// <summary>
     /// sLight's user:// folders that are on this computer, newest name first, under <paramref name="appData"/>
-    /// (Roaming AppData by default).
+    /// (where Godot keeps them by default: Roaming AppData, or Application Support on a Mac).
     /// </summary>
     public static IReadOnlyList<string> Folders(string? appData = null)
     {
-        appData ??= Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        appData ??= Environment.GetFolderPath(
+            OperatingSystem.IsMacOS() ? Environment.SpecialFolder.LocalApplicationData : Environment.SpecialFolder.ApplicationData
+        );
         return [.. Names.Select(n => Path.Combine(appData, "Godot", "app_userdata", n)).Where(Directory.Exists)];
     }
 

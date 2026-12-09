@@ -89,6 +89,12 @@ sealed class VizPopOut : IDisposable
     }
 
     /// <summary>
+    /// The window's pixels to each of the UI's units, as the main window's: drawn at the same size, with the same
+    /// fonts (rasterised for it), and on a Retina Mac two pixels to each point.
+    /// </summary>
+    public float Scale { get; init; } = 1;
+
+    /// <summary>
     /// Opens the window (at <paramref name="rect"/>, or near the main window) and moves the visualizer into it.
     /// </summary>
     public void PopOut((int X, int Y, int Width, int Height)? rect)
@@ -112,7 +118,8 @@ sealed class VizPopOut : IDisposable
         _renderer = new Renderer(_gpu, window, _atlas, surface);
         _scene = new ScenePass(_gpu);
         _renderer.PrePass = _scene;
-        _ui = new Root { TooltipFont = _fonts.Body };
+        _scene.Scale = Scale;
+        _ui = new Root { TooltipFont = _fonts.Body, Scale = Scale };
         _menu = new ContextMenu(_fonts.Body);
         _prompt = new NamePrompt(_ui, _fonts.Body, _fonts.Bold, _fonts.Heading);
 
@@ -181,7 +188,7 @@ sealed class VizPopOut : IDisposable
         var size = window.FramebufferSize;
         if (window.IsIconified || size.X == 0 || size.Y == 0)
             return;
-        var screen = new float2(size.X, size.Y);
+        var screen = new float2(size.X, size.Y) / Scale;
         _view.Available = screen;
         _view.Update();
         _menu!.ScreenSize = _prompt!.ScreenSize = screen;

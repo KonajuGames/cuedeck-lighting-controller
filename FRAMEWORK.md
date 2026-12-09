@@ -105,6 +105,11 @@ The port's source, sLight, is frozen at commit `406366d` of `slight-dmx-controll
 - `Audio/AudioDecoder.cs`, `Audio/MediaFoundationDecoder.cs`, `Audio/PcmAudio.cs` (slice 4c): Cuepoint's
   `Brutality/Audio` decoders (SDL_mixer, and Media Foundation for M4A/AAC), unchanged but for the namespace, to decode
   songs for analysis.
+- For the Mac build, from Cuepoint at `5518fd5`: `MacEnvironment.cs`, `MacVulkanLoader.cs`, `MacFullScreen.cs`,
+  `Audio/CoreAudioDecoder.cs` and `Midi/MacMidi.cs`, unchanged but for the namespace and names; `WindowSizing.cs`,
+  with Cuedeck's smallest window; `Midi/MidiBytes.cs`, handing on the real-time messages (the clock) rather than
+  skipping them; the Mac's menu bar and full-screen key in `Program.cs`; and `tools/package-mac.sh` and
+  `.github/workflows/release-mac.yml`, with libusb, the microphone and local network notes, and Bonjour's `_os2l._tcp`.
 - `VulkanValidation.cs`: Cuepoint's (`eece3d4`), unchanged but for the name. It turns a debug build's validation off
   when the installed layer is older than Vulkan 1.3, since an old layer can crash on dynamic rendering, and no
   exception catches that crash.

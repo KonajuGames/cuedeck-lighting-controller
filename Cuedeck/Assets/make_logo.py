@@ -2,11 +2,13 @@
 a C that's a lighting fixture, its lens lit, its beam spilling out of the C's opening, on a dark rounded tile. The
 title bar's 16 and 22 pixel sizes are drawn bolder, with a wider beam and a bigger lens, so they still read. Each is
 drawn sixteen times over and scaled down, for smooth edges. The 16, 32, 48 and 256 pixel sizes are also gathered into
-logo.ico, the executable's icon in Explorer and the taskbar. Needs Pillow.
+logo.ico, the executable's icon in Explorer and the taskbar, and drawn larger into logo.icns, the Mac app's icon. Needs
+Pillow.
 
     python make_logo.py
 """
 
+import io
 import math
 import os
 import struct
@@ -82,6 +84,18 @@ def write_ico(path, pngs):
         f.write(out)
 
 
+def write_icns(path, images):
+    """A Mac icon file holding PNG images: images is (type, image) pairs, the type its four-letter code for its size,
+    as ic07 for 128 pixels."""
+    def png(image):
+        out = io.BytesIO()
+        image.save(out, "PNG", optimize=True)
+        return out.getvalue()
+    body = b"".join(kind + struct.pack(">I", 8 + len(data)) + data for kind, data in ((k, png(i)) for k, i in images))
+    with open(path, "wb") as f:
+        f.write(b"icns" + struct.pack(">I", 8 + len(body)) + body)
+
+
 def main():
     draw(512, LARGE).save(os.path.join(HERE, "logo-source.png"), optimize=True)
     for size in (16, 22, 32, 48, 256):
@@ -91,6 +105,11 @@ def main():
     ico = os.path.join(HERE, "logo.ico")
     write_ico(ico, [(size, os.path.join(HERE, f"logo-{size}.png")) for size in (16, 32, 48, 256)])
     print("wrote", ico)
+    # The Mac's, larger: drawn here rather than kept as PNGs, which the app would carry for nothing.
+    icns = os.path.join(HERE, "logo.icns")
+    kinds = [(b"ic11", 32), (b"ic12", 64), (b"ic07", 128), (b"ic08", 256), (b"ic09", 512), (b"ic10", 1024)]
+    write_icns(icns, [(kind, draw(size, LARGE)) for kind, size in kinds])
+    print("wrote", icns)
 
 
 if __name__ == "__main__":

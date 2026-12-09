@@ -6,8 +6,8 @@ namespace Cuedeck.Audio;
 
 /// <summary>
 /// Decodes a song file whole, to interleaved float samples: WAV here (sLight's own reader, ported), everything else
-/// through <see cref="AudioDecoder"/> (SDL_mixer for MP3, OGG and FLAC; Media Foundation for AAC in .m4a and .mp4 on
-/// Windows).
+/// through <see cref="AudioDecoder"/> (SDL_mixer for MP3, OGG and FLAC; Media Foundation or Core Audio for AAC in .m4a
+/// and .mp4).
 /// </summary>
 static class SongDecoder
 {

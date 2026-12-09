@@ -21,11 +21,11 @@ static class KeyboardShortcuts
         new(
             "Shows",
             [
-                new("New show", "Ctrl+N"),
-                new("Open a show", "Ctrl+O"),
-                new("Save the show / save it as", "Ctrl+S / Ctrl+Shift+S"),
-                new("Add a universe / remove one", "Ctrl+Shift+N / Ctrl+Shift+R"),
-                new("Exit", "Alt+F4"),
+                new("New show", $"{GlfwUiInput.CtrlName}+N"),
+                new("Open a show", $"{GlfwUiInput.CtrlName}+O"),
+                new("Save the show / save it as", $"{GlfwUiInput.CtrlName}+S / {GlfwUiInput.CtrlName}+Shift+S"),
+                new("Add a universe / remove one", $"{GlfwUiInput.CtrlName}+Shift+N / {GlfwUiInput.CtrlName}+Shift+R"),
+                new("Exit", OperatingSystem.IsMacOS() ? "Cmd+Q" : "Alt+F4"),
             ]
         ),
         new(
@@ -38,7 +38,7 @@ static class KeyboardShortcuts
         new(
             "3D Visualizer",
             [
-                new("Undo / redo a move, the pointer over it", "Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z)"),
+                new("Undo / redo a move, the pointer over it", $"{GlfwUiInput.CtrlName}+Z / {GlfwUiInput.CtrlName}+Y (or {GlfwUiInput.CtrlName}+Shift+Z)"),
                 new("Orbit; drag a fixture or set piece", "Drag"),
                 new("Slide the camera", "Shift + drag, or middle drag"),
                 new("Zoom", "Mouse wheel"),
@@ -48,15 +48,15 @@ static class KeyboardShortcuts
             "DJ Edit Mode's timeline",
             [
                 new("Play / pause the song", "Space"),
-                new("Undo / redo", "Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z)"),
-                new("Cut, copy, paste", "Ctrl+X, Ctrl+C, Ctrl+V"),
+                new("Undo / redo", $"{GlfwUiInput.CtrlName}+Z / {GlfwUiInput.CtrlName}+Y (or {GlfwUiInput.CtrlName}+Shift+Z)"),
+                new("Cut, copy, paste", $"{GlfwUiInput.CtrlName}+X, {GlfwUiInput.CtrlName}+C, {GlfwUiInput.CtrlName}+V"),
                 new("Delete what's selected", "Del"),
-                new("Select all / none", "Ctrl+A / Ctrl+D (or Esc)"),
+                new("Select all / none", $"{GlfwUiInput.CtrlName}+A / {GlfwUiInput.CtrlName}+D (or Esc)"),
                 new("Zoom / scroll the waveform", "Mouse wheel / Shift + wheel"),
                 new("Pan the view", "Middle drag"),
             ]
         ),
-        new("DJ Edit Mode's positions", [new("Copy / paste the selected fixtures' points", "Ctrl+C / Ctrl+V")]),
+        new("DJ Edit Mode's positions", [new("Copy / paste the selected fixtures' points", $"{GlfwUiInput.CtrlName}+C / {GlfwUiInput.CtrlName}+V")]),
         new(
             "DJ Perform Mode",
             [new($"Hold {string.Join(", ", Show.LiveFlash.Names).ToLowerInvariant()}", string.Join(" / ", UI.DjPerform.DjPerformView.FlashKeys))]

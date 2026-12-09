@@ -160,7 +160,7 @@ sealed class TimelineView : Region, ITrackHost, IPointerHook
             {
                 Glyph = TransportGlyph.Generate,
                 Tooltip =
-                    "Generate a light show into the timelines from this song's structure, tempo and energy — press again for another variation (replaces them, or just the selected areas; Ctrl+Z undoes). Shift+click analyses the song structure afresh first",
+                    $"Generate a light show into the timelines from this song's structure, tempo and energy — press again for another variation (replaces them, or just the selected areas; {GlfwUiInput.CtrlName}+Z undoes). Shift+click analyses the song structure afresh first",
             }
         );
         _generate.Clicked += _ =>

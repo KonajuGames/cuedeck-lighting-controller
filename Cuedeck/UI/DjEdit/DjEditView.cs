@@ -464,7 +464,7 @@ sealed class DjEditView : Region
         return
         [
             new("Open Timeline", () => OpenTrack(row), !row.Missing),
-            new("Show in File Explorer", () => ShowInExplorer(row.Path), !row.Missing),
+            new(OperatingSystem.IsMacOS() ? "Show in Finder" : "Show in File Explorer", () => ShowInExplorer(row.Path), !row.Missing),
             new("Copy Path", () => Clipboard.SetText(row.Path)),
             new($"Regenerate Lighting Timelines{(n > 1 ? $" ({n} songs)" : "")}", () => Browser.Regenerate(regenerable), n > 0 && saved),
             new("Remove Lighting Timelines…", () => ConfirmRemoveTimelines(row), Browser.HasTimelinesMark(row.Path)),
@@ -473,11 +473,12 @@ sealed class DjEditView : Region
 
     static void ShowInExplorer(string path)
     {
-        if (!OperatingSystem.IsWindows())
-            return;
         try
         {
-            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path.Replace('/', System.IO.Path.DirectorySeparatorChar)}\"");
+            if (OperatingSystem.IsWindows())
+                System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path.Replace('/', System.IO.Path.DirectorySeparatorChar)}\"");
+            else if (OperatingSystem.IsMacOS())
+                System.Diagnostics.Process.Start("open", ["-R", path]);
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
     }

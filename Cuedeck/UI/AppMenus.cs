@@ -51,17 +51,17 @@ sealed class AppMenus
 
     IReadOnlyList<MenuItem> FileItems() =>
         [
-            new("New Show", () => NewShow?.Invoke(), Shortcut: "Ctrl+N"),
-            new("Load Show…", () => LoadShow?.Invoke(), Shortcut: "Ctrl+O"),
-            new("Save Show", () => SaveShow?.Invoke(), Shortcut: "Ctrl+S"),
-            new("Save Show As…", () => SaveShowAs?.Invoke(), Shortcut: "Ctrl+Shift+S"),
+            new("New Show", () => NewShow?.Invoke(), Shortcut: $"{GlfwUiInput.CtrlName}+N"),
+            new("Load Show…", () => LoadShow?.Invoke(), Shortcut: $"{GlfwUiInput.CtrlName}+O"),
+            new("Save Show", () => SaveShow?.Invoke(), Shortcut: $"{GlfwUiInput.CtrlName}+S"),
+            new("Save Show As…", () => SaveShowAs?.Invoke(), Shortcut: $"{GlfwUiInput.CtrlName}+Shift+S"),
             MenuItem.Separator,
             new("Save Preset", () => SavePreset?.Invoke()),
             new("Load Preset", () => LoadPreset?.Invoke()),
             MenuItem.Separator,
             new("Options…", _screen.Dialogs.Options.Show),
             MenuItem.Separator,
-            new("Exit", () => Exit?.Invoke(), Shortcut: "Alt+F4"),
+            new(OperatingSystem.IsMacOS() ? "Quit" : "Exit", () => Exit?.Invoke(), Shortcut: OperatingSystem.IsMacOS() ? "Cmd+Q" : "Alt+F4"),
         ];
 
     IReadOnlyList<MenuItem> EditItems()
@@ -74,16 +74,16 @@ sealed class AppMenus
             var selected = !tl.Selection.IsEmpty;
             items.AddRange(
                 [
-                    new("Undo", () => tl.Undo(), tl.CanUndo, Shortcut: "Ctrl+Z"),
-                    new("Redo", () => tl.Redo(), tl.CanRedo, Shortcut: "Ctrl+Y"),
+                    new("Undo", () => tl.Undo(), tl.CanUndo, Shortcut: $"{GlfwUiInput.CtrlName}+Z"),
+                    new("Redo", () => tl.Redo(), tl.CanRedo, Shortcut: $"{GlfwUiInput.CtrlName}+Y"),
                     MenuItem.Separator,
-                    new("Cut", () => tl.CutSelection(), selected, Shortcut: "Ctrl+X"),
-                    new("Copy", () => tl.CopySelection(), selected, Shortcut: "Ctrl+C"),
-                    new("Paste", () => tl.Paste(), tl.Clipboard is { Tracks.Count: > 0 } && tl.HasWave, Shortcut: "Ctrl+V"),
+                    new("Cut", () => tl.CutSelection(), selected, Shortcut: $"{GlfwUiInput.CtrlName}+X"),
+                    new("Copy", () => tl.CopySelection(), selected, Shortcut: $"{GlfwUiInput.CtrlName}+C"),
+                    new("Paste", () => tl.Paste(), tl.Clipboard is { Tracks.Count: > 0 } && tl.HasWave, Shortcut: $"{GlfwUiInput.CtrlName}+V"),
                     new("Delete", () => tl.DeleteSelection(), selected, Shortcut: "Del"),
                     MenuItem.Separator,
-                    new("Select All", () => tl.SelectAll(), tl.HasWave, Shortcut: "Ctrl+A"),
-                    new("Select None", tl.Selection.Clear, selected, Shortcut: "Ctrl+D"),
+                    new("Select All", () => tl.SelectAll(), tl.HasWave, Shortcut: $"{GlfwUiInput.CtrlName}+A"),
+                    new("Select None", tl.Selection.Clear, selected, Shortcut: $"{GlfwUiInput.CtrlName}+D"),
                 ]
             );
         }
@@ -93,11 +93,11 @@ sealed class AppMenus
             var editor = positionView.Editor;
             items.AddRange(
                 [
-                    new("Undo", () => { }, false, Shortcut: "Ctrl+Z"),
-                    new("Redo", () => { }, false, Shortcut: "Ctrl+Y"),
+                    new("Undo", () => { }, false, Shortcut: $"{GlfwUiInput.CtrlName}+Z"),
+                    new("Redo", () => { }, false, Shortcut: $"{GlfwUiInput.CtrlName}+Y"),
                     MenuItem.Separator,
-                    new("Copy Points", () => editor.CopyPoints(), editor.CanCopyPoints, Shortcut: "Ctrl+C"),
-                    new("Paste Points", () => editor.PastePoints(), editor.CanPastePoints, Shortcut: "Ctrl+V"),
+                    new("Copy Points", () => editor.CopyPoints(), editor.CanCopyPoints, Shortcut: $"{GlfwUiInput.CtrlName}+C"),
+                    new("Paste Points", () => editor.PastePoints(), editor.CanPastePoints, Shortcut: $"{GlfwUiInput.CtrlName}+V"),
                 ]
             );
         }
@@ -108,16 +108,16 @@ sealed class AppMenus
             var scene = _show.Visualizer;
             items.AddRange(
                 [
-                    new("Undo Move", () => scene.Undo(), viz && scene.CanUndo, Shortcut: "Ctrl+Z"),
-                    new("Redo Move", () => scene.Redo(), viz && scene.CanRedo, Shortcut: "Ctrl+Y"),
+                    new("Undo Move", () => scene.Undo(), viz && scene.CanUndo, Shortcut: $"{GlfwUiInput.CtrlName}+Z"),
+                    new("Redo Move", () => scene.Redo(), viz && scene.CanRedo, Shortcut: $"{GlfwUiInput.CtrlName}+Y"),
                 ]
             );
         }
         items.AddRange(
             [
                 MenuItem.Separator,
-                new("Add Universe", () => AddUniverse?.Invoke(), Shortcut: "Ctrl+Shift+N"),
-                new("Remove Universe…", () => RemoveUniverse?.Invoke(), _show.Patch.Universes.Count > 1, Shortcut: "Ctrl+Shift+R"),
+                new("Add Universe", () => AddUniverse?.Invoke(), Shortcut: $"{GlfwUiInput.CtrlName}+Shift+N"),
+                new("Remove Universe…", () => RemoveUniverse?.Invoke(), _show.Patch.Universes.Count > 1, Shortcut: $"{GlfwUiInput.CtrlName}+Shift+R"),
                 MenuItem.Separator,
                 new("Triggers…", _screen.Dialogs.Triggers.Show),
             ]

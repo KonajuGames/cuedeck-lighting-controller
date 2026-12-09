@@ -47,6 +47,19 @@ AppDomain.CurrentDomain.UnhandledException += (_, args) =>
         ErrorLog.Write("working in the background", e);
 };
 
+// A Mac has no Vulkan of its own: the app carries MoltenVK, which runs Vulkan on Metal, and tells the Vulkan loader
+// where its description is, inside the app, unless something else is chosen.
+if (OperatingSystem.IsMacOS() && Environment.GetEnvironmentVariable("VK_DRIVER_FILES") is null && Environment.GetEnvironmentVariable("VK_ICD_FILENAMES") is null)
+{
+    var moltenVk = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Resources", "vulkan", "icd.d", "MoltenVK_icd.json"));
+    // Set in the process's own environment, which the loader reads; .NET's SetEnvironmentVariable keeps its own copy.
+    if (File.Exists(moltenVk))
+        MacEnvironment.Set("VK_DRIVER_FILES", moltenVk);
+}
+// Run from the build folder, GLFW is handed the Vulkan loader the build put beside the executable.
+if (OperatingSystem.IsMacOS())
+    MacVulkanLoader.ShareWithGlfwOutsideTheApp();
+
 try
 {
     if (!Glfw.Init())
@@ -98,20 +111,28 @@ static void Run(string[] args, ScreenshotTool.Request? capture, bool firstStart)
     // Declared first so it's disposed last, after the GPU objects that draw to it.
     var windowSize = capture is null ? new int2(1366, 820) : capture.Tour ? ScreenshotTool.TourSize : ScreenshotTool.Size;
     using var window = Glfw.CreateWindow(new GlfwWindow.CreateInfo { Title = "Cuedeck", Size = windowSize });
-    // How big everything's drawn: as chosen, or as Windows has it for the screen; the screenshots are as designed.
-    var windowsScale = Glfw.PrimaryMonitor.ContentScale.X;
+    // How big everything's drawn: as chosen, or as the system has it for the screen; the screenshots are as designed.
+    // On a Mac the window's in points, which a Retina screen draws with two pixels each (see WindowSizing).
+    var mac = OperatingSystem.IsMacOS();
+    var contentScale = Glfw.PrimaryMonitor.ContentScale.X;
+    var windowsScale = WindowSizing.SystemScale(contentScale, mac);
     // "--scale 1.5" on the command line tries another for one run, leaving the setting as it is.
     var scaleAt = Array.IndexOf(args, "--scale");
     float? tried = scaleAt >= 0 && scaleAt + 1 < args.Length && float.TryParse(args[scaleAt + 1], System.Globalization.CultureInfo.InvariantCulture, out var given) ? given : null;
     // Never so big that the screen hasn't room for the smallest window, which would draw things over each other: on a
-    // 1920 by 1080 screen, 169% at most.
-    var screenPixels = Glfw.PrimaryMonitor.VideoMode;
-    var largestScale = ScreenScale.Largest(screenPixels.Width, screenPixels.Height, SmallestWindow);
-    var screenScale = capture is null ? ScreenScale.Use(tried ?? new AppSettings(AppSettings.DefaultPath).ScreenScale, windowsScale, largestScale) : 1;
-    window.SetSizeLimits(
-        new int2((int)Math.Min(SmallestWindow.X * screenScale, screenPixels.Width), (int)Math.Min(SmallestWindow.Y * screenScale, screenPixels.Height)),
-        new int2(-1, -1)
+    // 1920 by 1080 screen, 169% at most. GLFW gives a screen's size in the window's units, points on a Mac.
+    var screenMode = Glfw.PrimaryMonitor.VideoMode;
+    var sizing = WindowSizing.For(
+        capture is null ? tried ?? new AppSettings(AppSettings.DefaultPath).ScreenScale : 1,
+        contentScale,
+        new int2(screenMode.Width, screenMode.Height),
+        mac
     );
+    var largestScale = sizing.Largest;
+    // The size chosen, as the options show it, and the window's pixels to each of the UI's units, for drawing.
+    var chosenScale = sizing.Chosen;
+    var screenScale = sizing.Pixels;
+    window.SetSizeLimits(sizing.MinimumWindow, new int2(-1, -1));
 
 #if DEBUG
     const bool ENABLE_VALIDATION = true;
@@ -141,9 +162,16 @@ static void Run(string[] args, ScreenshotTool.Request? capture, bool firstStart)
     renderer.PrePass = scenePass;
 
     // The show, and the show as a document: its file, unsaved changes, autosave.
-    using var show = new LightingShow(OperatingSystem.IsWindows() ? new Cuedeck.Audio.WasapiInput() : new Cuedeck.Audio.NoCapture());
-    // USB DMX through FTDI's D2XX driver, if it's installed; a universe set to USB is streamed to its interface.
-    using var usb = new UsbDmx(OperatingSystem.IsWindows() ? Ftd2xx.Load() : null, OperatingSystem.IsWindows() ? Libusb.Load() : null);
+    // Sound Reactive listens through WASAPI on Windows, and SDL's recording devices (Core Audio) on a Mac.
+    using var show = new LightingShow(
+        OperatingSystem.IsWindows() ? new Cuedeck.Audio.WasapiInput()
+        : OperatingSystem.IsMacOS() ? new Cuedeck.Audio.SdlInput()
+        : new Cuedeck.Audio.NoCapture()
+    );
+    // USB DMX through FTDI's D2XX driver, if it's installed, or libusb; a universe set to USB is streamed to its
+    // interface.
+    var usbHere = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+    using var usb = new UsbDmx(usbHere ? Ftd2xx.Load() : null, usbHere ? Libusb.Load() : null);
     show.Dmx.RouteUsb = usb.Route;
     show.Dmx.SendUsb = usb.Send;
     show.Dmx.ReleaseUsb = usb.Unroute;
@@ -161,7 +189,7 @@ static void Run(string[] args, ScreenshotTool.Request? capture, bool firstStart)
     var triggers = new TriggersDialog(ui, fonts, menu, show);
     var settings = new AppSettings(AppSettings.DefaultPath);
     var options = new OptionsDialog(ui, fonts, menu, settings);
-    (options.WindowsScale, options.LargestScale, options.RunningScale) = (windowsScale, largestScale, screenScale);
+    (options.WindowsScale, options.LargestScale, options.RunningScale) = (windowsScale, largestScale, chosenScale);
     // DJ Edit Mode: the song timelines follow the show (the session points them at its folder), over the patch and
     // its named positions.
     var timelines = new SongTimelines
@@ -224,7 +252,12 @@ static void Run(string[] args, ScreenshotTool.Request? capture, bool firstStart)
     // Screenshots and recordings: what's playing as the sound; the render folder shown when one's saved.
     if (OperatingSystem.IsWindows())
         screen.Visualizer.StartAudio = LoopbackAudio.Start;
-    screen.Visualizer.OpenFolder = folder => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+    screen.Visualizer.OpenFolder = folder =>
+        System.Diagnostics.Process.Start(
+            OperatingSystem.IsMacOS()
+                ? new System.Diagnostics.ProcessStartInfo("open", [folder])
+                : new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true }
+        );
     ui.PointerHooks.Add(screen.Visualizer);
     editPlayback.IsShown = () => screen.View == AppView.DjEdit && djEdit.IsTimelineShown;
     ui.Add(editor);
@@ -239,7 +272,7 @@ static void Run(string[] args, ScreenshotTool.Request? capture, bool firstStart)
     ui.Add(menu);
     using var input = new GlfwUiInput(window, ui);
     // The 3D Visualizer can go to a window of its own, and be put back; it's where it was last time.
-    using var popOut = new VizPopOut(gpu, atlas, fonts, screen.VizDock, scenePass, ui, menu, prompt, screen.Log, VizWindowState.DefaultPath);
+    using var popOut = new VizPopOut(gpu, atlas, fonts, screen.VizDock, scenePass, ui, menu, prompt, screen.Log, VizWindowState.DefaultPath) { Scale = screenScale };
     popOut.Restore();
     // Each file dialog starts where it was last used.
     var recent = new RecentFolders(RecentFolders.DefaultPath);
@@ -307,6 +340,13 @@ static void Run(string[] args, ScreenshotTool.Request? capture, bool firstStart)
             return;
         if (action != GlfwKeyAction.Press)
             return;
+        // Ctrl + Cmd + F, the Mac's own shortcut, takes the window full screen or out of it. Cmd comes through as Ctrl
+        // too, so Ctrl itself is looked for on the keyboard.
+        if (OperatingSystem.IsMacOS() && key == GlfwKey.F && (mods & GlfwModifier.Super) != 0 && (window.GetKey(GlfwKey.LeftControl) != GlfwKeyAction.Release || window.GetKey(GlfwKey.RightControl) != GlfwKeyAction.Release))
+        {
+            MacFullScreen.Toggle(window);
+            return;
+        }
         var ctrl = (mods & GlfwModifier.Control) != 0;
         var shift = (mods & GlfwModifier.Shift) != 0;
         // DJ Edit Mode's timeline has first say (Space plays its song there, rather than going the next cue).
@@ -366,9 +406,114 @@ static void Run(string[] args, ScreenshotTool.Request? capture, bool firstStart)
         shell.OfferSlightImport();
     var screenshots = capture is { } c ? new ScreenshotTool(new(window, renderer, ui, screen, show, performer, djEdit, session, OnKey), c) : null;
 
+    // What the Mac's menus do runs after the window's events, so a dialog one opens isn't opened from inside AppKit's
+    // handling of the click.
+    var afterEvents = new Queue<Action>();
+    if (OperatingSystem.IsMacOS() && capture is null)
+        InstallMacMenus();
+
+    // The options, at the tab named, or at the one they were on.
+    void OpenOptions(string? tab)
+    {
+        shortcuts.Close();
+        if (tab is not null && options.Tabs.ToList().IndexOf(tab) is >= 0 and var index)
+            options.Tab = index;
+        options.Show();
+    }
+
+    // The Mac's menu bar, in place of GLFW's bare one. Items with a Cmd key press that key through the UI, as the menu
+    // takes it before the window sees it: a text box still copies and pastes, and the rest do as their keys always
+    // have.
+    [System.Runtime.Versioning.SupportedOSPlatform("macos")]
+    void InstallMacMenus()
+    {
+        Action Later(Action act) => () => afterEvents.Enqueue(act);
+        Action Press(GlfwKey key, GlfwModifier mods = 0) => Later(() => input.Press(key, GlfwModifier.Super | mods));
+        MacMenuItem Keyed(string title, string key, GlfwKey glfwKey, MacKeys keys = MacKeys.Command) =>
+            new(title, Press(glfwKey, (keys & MacKeys.Shift) != 0 ? GlfwModifier.Shift : 0), key, keys);
+        MacMenuBar.Install(
+        [
+            new(
+                "Cuedeck",
+                [
+                    new("About Cuedeck", Later(() => OpenOptions("About"))),
+                    MacMenuItem.Separator,
+                    new("Settings…", Later(() => OpenOptions(null)), ","),
+                    MacMenuItem.Separator,
+                    new("Services", Submenu: []),
+                    MacMenuItem.Separator,
+                    new("Hide Cuedeck", Standard: "hide:", Key: "h"),
+                    new("Hide Others", Standard: "hideOtherApplications:", Key: "h", Keys: MacKeys.Command | MacKeys.Option),
+                    new("Show All", Standard: "unhideAllApplications:"),
+                    MacMenuItem.Separator,
+                    // As the window's close button does, so unsaved changes are asked about first.
+                    new("Quit Cuedeck", Later(shell.RequestClose), "q"),
+                ]
+            ),
+            new(
+                "File",
+                [
+                    Keyed("New Show", "n", GlfwKey.N),
+                    Keyed("Open Show…", "o", GlfwKey.O),
+                    MacMenuItem.Separator,
+                    Keyed("Save", "s", GlfwKey.S),
+                    Keyed("Save As…", "s", GlfwKey.S, MacKeys.Command | MacKeys.Shift),
+                    MacMenuItem.Separator,
+                    Keyed("Add Universe", "n", GlfwKey.N, MacKeys.Command | MacKeys.Shift),
+                    Keyed("Remove Universe…", "r", GlfwKey.R, MacKeys.Command | MacKeys.Shift),
+                    MacMenuItem.Separator,
+                    new("Save Preset", Later(shell.SavePreset)),
+                    new("Load Preset", Later(shell.LoadPreset)),
+                ]
+            ),
+            new(
+                "Edit",
+                [
+                    Keyed("Undo", "z", GlfwKey.Z),
+                    Keyed("Redo", "z", GlfwKey.Z, MacKeys.Command | MacKeys.Shift),
+                    MacMenuItem.Separator,
+                    Keyed("Cut", "x", GlfwKey.X),
+                    Keyed("Copy", "c", GlfwKey.C),
+                    Keyed("Paste", "v", GlfwKey.V),
+                    Keyed("Select All", "a", GlfwKey.A),
+                ]
+            ),
+            new("View", [new("Enter Full Screen", Standard: "toggleFullScreen:", Key: "f", Keys: MacKeys.Command | MacKeys.Control)]),
+            new(
+                "Window",
+                [
+                    new("Minimize", Standard: "performMiniaturize:", Key: "m"),
+                    new("Zoom", Standard: "performZoom:"),
+                    MacMenuItem.Separator,
+                    new("Bring All to Front", Standard: "arrangeInFront:"),
+                ],
+                MacMenuRole.Window
+            ),
+            new(
+                "Help",
+                [
+                    new(
+                        "Keyboard Shortcuts",
+                        Later(() =>
+                        {
+                            options.Close();
+                            shortcuts.Toggle();
+                        }),
+                        Checked: () => shortcuts.Visible
+                    ),
+                ],
+                MacMenuRole.Help
+            ),
+        ]);
+    }
+
     // Every MIDI input, opened as it's plugged in; what they send goes to the show each frame. Their outputs are left
-    // for trigger feedback to open (some drivers let only one program have a port).
-    Cuedeck.Midi.IMidiPorts midiPorts = OperatingSystem.IsWindows() ? new Cuedeck.Midi.WinMidi() : new Cuedeck.Midi.NoMidiPorts();
+    // for trigger feedback to open (some drivers let only one program have a port). Windows' own MIDI, or a Mac's
+    // CoreMIDI (made here, on the window's thread, so it hears of controllers coming and going).
+    Cuedeck.Midi.IMidiPorts midiPorts =
+        OperatingSystem.IsWindows() ? new Cuedeck.Midi.WinMidi()
+        : OperatingSystem.IsMacOS() ? new Cuedeck.Midi.MacMidi()
+        : new Cuedeck.Midi.NoMidiPorts();
     using var midi = new Cuedeck.Midi.MidiDevices(midiPorts, openOutputs: false);
     show.Triggers.MidiPorts = midiPorts;
     show.Triggers.MidiInputs = () => [.. midi.Devices.Select(d => d.Name)];
@@ -392,6 +537,8 @@ static void Run(string[] args, ScreenshotTool.Request? capture, bool firstStart)
             Glfw.WaitEventsTimeout(TICK / 2);
         else
             Glfw.PollEvents();
+        while (afterEvents.TryDequeue(out var act))
+            act();
 
         // Alt+F4 and the like: asked about unsaved changes, like the close button.
         if (window.ShouldClose)
