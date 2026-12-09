@@ -4,9 +4,10 @@ using Cuedeck.Common;
 namespace Cuedeck.Dj;
 
 /// <summary>
-/// Reads Cuepoint's library files (<c>library.json</c>: each song's analysis, cue points and hand-fixed beat grid) and
-/// its virtual folders (<c>.m3u8</c> playlists), as Cuepoint's docs/FORMAT.md describes them: the Cuepoint counterpart
-/// of <see cref="VirtualDjDatabase"/> and <see cref="DjList"/>, giving the same <see cref="DjSong"/> and
+/// Reads Cuepoint's library files (<c>library.json</c>: each song's analysis, cue points, hand-fixed beat grid and
+/// hand-fixed sections) and its virtual folders (<c>.m3u8</c> playlists), as Cuepoint's docs/FORMAT.md describes them
+/// (the sections, not yet in it, as Cuepoint's LibraryFile writes them): the Cuepoint counterpart of
+/// <see cref="VirtualDjDatabase"/> and <see cref="DjList"/>, giving the same <see cref="DjSong"/> and
 /// <see cref="DjList"/>, so the rest of the app takes either program's library. Cuepoint keeps one library in
 /// %LOCALAPPDATA%\Cuepoint (the system drive's songs, by full path) and one in \Cuepoint on each other drive with songs
 /// (by path from that drive's root, so a removable drive's are found whatever its letter). Virtual folders are in
@@ -112,9 +113,9 @@ sealed class CuepointLibrary
             return why;
         }
 
-        // The three maps are separate: each song's entries are gathered.
-        var byKey = new Dictionary<string, (string Path, JsonNode? Track, JsonNode? Hotcues, JsonNode? Grid)>();
-        foreach (var part in new[] { "tracks", "hotcues", "grids" })
+        // The maps are separate: each song's entries are gathered.
+        var byKey = new Dictionary<string, (string Path, JsonNode? Track, JsonNode? Hotcues, JsonNode? Grid, JsonNode? Structure)>();
+        foreach (var part in new[] { "tracks", "hotcues", "grids", "structures" })
         {
             if (parsed.Get(part) is not JsonObject m)
                 continue;
@@ -124,19 +125,20 @@ sealed class CuepointLibrary
                 if (path == "")
                     continue;
                 var k = VirtualDjDatabase.PathKey(path);
-                var e = byKey.GetValueOrDefault(k, (path, null, null, null));
+                var e = byKey.GetValueOrDefault(k, (path, null, null, null, null));
                 e = part switch
                 {
                     "tracks" => e with { Track = value },
                     "hotcues" => e with { Hotcues = value },
-                    _ => e with { Grid = value },
+                    "grids" => e with { Grid = value },
+                    _ => e with { Structure = value },
                 };
                 byKey[k] = e;
             }
         }
         foreach (var (k, e) in byKey)
         {
-            if (MakeSong(e.Path, e.Track, e.Hotcues, e.Grid) is { } s)
+            if (MakeSong(e.Path, e.Track, e.Hotcues, e.Grid, e.Structure) is { } s)
             {
                 s.Source = filePath;
                 _songs[k] = s;
@@ -150,10 +152,10 @@ sealed class CuepointLibrary
 
     /// <summary>
     /// A song from its library entries (any may be null): the analysis (with the title, artist and album from the
-    /// song's tags), the cue points and the hand-fixed grid, which replaces the analysed one. Null if none has
-    /// anything to use.
+    /// song's tags), the cue points, the hand-fixed grid, which replaces the analysed one, and the hand-fixed sections.
+    /// Null if none has anything to use.
     /// </summary>
-    public static DjSong? MakeSong(string path, JsonNode? track, JsonNode? hotcues, JsonNode? fixedGrid)
+    public static DjSong? MakeSong(string path, JsonNode? track, JsonNode? hotcues, JsonNode? fixedGrid, JsonNode? structure = null)
     {
         var s = new DjSong { Path = path };
         List<(double Time, double Bpm)> markers = [];
@@ -194,7 +196,8 @@ sealed class CuepointLibrary
                 if (cues[i] is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.Number)
                     s.Cues.Add(new HotCue(i + 1, Json.AsDouble(v), ""));
         }
-        if (markers.Count == 0 && s.Cues.Count == 0 && s.Title == "" && s.Artist == "" && s.Album == "")
+        s.FixedSections = Sections(structure);
+        if (markers.Count == 0 && s.Cues.Count == 0 && s.FixedSections.Count == 0 && s.Title == "" && s.Artist == "" && s.Album == "")
             return null;
         if (markers.Count > 0)
         {
@@ -204,6 +207,44 @@ sealed class CuepointLibrary
         }
         return s;
     }
+
+    /// <summary>
+    /// Hand-fixed sections that are fit to use ([{start, kind}], starts rising from 0 or more, each kind a name), or
+    /// none.
+    /// </summary>
+    static List<(double Start, string Kind)> Sections(JsonNode? v)
+    {
+        var output = new List<(double, string)>();
+        if (v is not JsonArray a)
+            return output;
+        foreach (var section in a)
+        {
+            if (section is not JsonObject || section.Get("kind") is not JsonValue kind || kind.GetValueKind() != System.Text.Json.JsonValueKind.String)
+                return [];
+            var start = section.Num("start", -1);
+            if (start < 0 || output.Count > 0 && start <= output[^1].Item1)
+                return [];
+            output.Add((start, kind.GetValue<string>()));
+        }
+        return output;
+    }
+
+    /// <summary>
+    /// Cuedeck's label for a kind of section Cuepoint names: its own where Cuedeck has one, else the nearest look:
+    /// dance music's groove a verse, a post-chorus the chorus it follows, an instrumental or a break (bass thinned,
+    /// not gone) a bridge; a trimmed stretch the intro at the <paramref name="first"/> section, else the outro; a kind
+    /// Cuepoint may add later, a verse.
+    /// </summary>
+    public static string SectionLabel(string kind, bool first) =>
+        kind switch
+        {
+            "Intro" or "Verse" or "Chorus" or "Bridge" or "Breakdown" or "Build" or "Drop" or "Outro" => kind,
+            "PreChorus" => "Pre-Chorus",
+            "PostChorus" => "Chorus",
+            "Instrumental" or "Break" => "Bridge",
+            "Trim" => first ? "Intro" : "Outro",
+            _ => "Verse",
+        };
 
     /// <summary>
     /// Grid markers that are fit to use (times rising, tempos above 0), or none.

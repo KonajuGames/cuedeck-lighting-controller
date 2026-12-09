@@ -102,6 +102,7 @@ did; ➕ is there but works differently, as noted; ❌ isn't ported. Where a sli
 - ✅ Regenerate Lighting Timelines for a batch of songs, with progress and an undo per song
 - ✅ Song analysis (tempo, beats, sections, key) on the DJ software's beat grid; M4A and AAC through Windows
 - ✅ The structure bar: locked by default, borders dragged and snapped, sections relabelled, split and deleted
+- ✅ Sections set by hand in Cuepoint used in place of the analysed ones, as Cuedeck's nearest kinds
 - ✅ The waveform, overview, bar ruler, beat grid, zoom, scroll and pan; play, pause and back to start; the playhead
 - ✅ Master, fixture and head timelines with dimmer, colour, strobe, position and movement rows, inheriting as sLight's
 - ✅ Selection (Ctrl, Shift, edges, moving with a ghost), Delete, cut, copy, paste, Paste Here, undo and redo, the

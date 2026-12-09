@@ -60,7 +60,7 @@ lists what it does.
 **DJ Edit Mode and DJ Perform Mode**
 
 - A music browser over this computer's folders and VirtualDJ's or Cuepoint's virtual folders, with their libraries'
-  tags, tempos, keys and beat grids.
+  tags, tempos, keys and beat grids, and the song sections set by hand in Cuepoint.
 - Each song's structure analysed (beats, bars, sections, key) and editable; a light show generated from it; and a
   timeline per fixture and head to edit it by hand: dimmer lines, colours, strobes, named positions and movements, with
   selection, copy and paste, undo, mute, solo and collapse.

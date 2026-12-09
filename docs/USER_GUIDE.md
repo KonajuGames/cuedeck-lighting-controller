@@ -39,7 +39,9 @@ those shows live (Steps 10 and 11). The console keeps running underneath either.
 
 The cog at the top right opens **Options**, which set up this computer rather than the show. Its **DJ software**
 choice, VirtualDJ or Cuepoint, says whose music library Cuedeck reads: the beat grids, tempos and keys of your songs,
-and the virtual folders listed in DJ Edit Mode. VirtualDJ's come from its `database.xml` files and `MyLists`
+and the virtual folders listed in DJ Edit Mode. From Cuepoint it also takes the sections of a song you've set by hand
+there, in place of the ones Cuedeck works out: its kinds of section become Cuedeck's nearest (a groove a verse, a
+post-chorus a chorus, a break or an instrumental a bridge), and your own edits to them in Cuedeck still win. VirtualDJ's come from its `database.xml` files and `MyLists`
 folders; Cuepoint's from its `library.json` files and the `.m3u8` playlists in `Cuepoint\VirtualFolders` (in
 `%LOCALAPPDATA%` and at the root of each drive). Both talk to Cuedeck over OS2L in the same way. A change takes
 effect at once and is remembered. Its **About** tab says which version this is (also shown after the name in

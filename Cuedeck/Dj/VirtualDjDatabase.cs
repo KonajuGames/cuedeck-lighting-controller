@@ -135,6 +135,13 @@ sealed class DjSong
     public List<HotCue> Cues { get; set; } = [];
 
     /// <summary>
+    /// The song's sections as a DJ set them by hand in Cuepoint: where each starts, in seconds and in order, and
+    /// Cuepoint's name for its kind ("Groove", "PreChorus"). Used in place of the analysed sections. None from
+    /// VirtualDJ.
+    /// </summary>
+    public List<(double Start, string Kind)> FixedSections { get; set; } = [];
+
+    /// <summary>
     /// Automix points by name ("realStart", "fadeEnd", …).
     /// </summary>
     public Dictionary<string, double> Automix { get; } = [];

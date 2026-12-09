@@ -98,6 +98,56 @@ public sealed class CuepointLibraryTests : IDisposable
         Assert.Equal(90, lib.FindSong("F:/Music/Happy.m4a")!.BestBpm);
     }
 
+    [Fact]
+    public void Sections_fixed_by_hand_are_read()
+    {
+        var lib = new CuepointLibrary();
+        lib.LoadFile(
+            Write(
+                "structures.json",
+                """
+                {
+                  "version": 1,
+                  "tracks": { "F:\\Music\\Song.mp3": { "bpm": 120, "duration": 100, "grid": [{ "time": 0, "bpm": 120 }], "key": "A minor" } },
+                  "structures": {
+                    "F:\\Music\\Song.mp3": [ { "start": 0, "kind": "Intro" }, { "start": 16.0, "kind": "Groove" }, { "start": 48, "kind": "Drop" } ],
+                    "F:\\Music\\Backwards.mp3": [ { "start": 10, "kind": "Verse" }, { "start": 5, "kind": "Chorus" } ],
+                    "F:\\Music\\Unknown.mp3": [ { "start": 0, "kind": "Interlude" }, { "start": 8, "kind": 3 } ]
+                  }
+                }
+                """
+            )
+        );
+        Assert.Equal([(0.0, "Intro"), (16.0, "Groove"), (48.0, "Drop")], lib.FindSong("F:/Music/Song.mp3")!.FixedSections);
+        Assert.Null(lib.FindSong("F:/Music/Backwards.mp3")); // not in order: nothing to use
+        Assert.Null(lib.FindSong("F:/Music/Unknown.mp3")); // a kind that isn't a name: none of them used
+    }
+
+    [Theory]
+    [InlineData("Intro", "Intro")]
+    [InlineData("Verse", "Verse")]
+    [InlineData("PreChorus", "Pre-Chorus")]
+    [InlineData("Chorus", "Chorus")]
+    [InlineData("PostChorus", "Chorus")]
+    [InlineData("Bridge", "Bridge")]
+    [InlineData("Instrumental", "Bridge")]
+    [InlineData("Break", "Bridge")]
+    [InlineData("Groove", "Verse")]
+    [InlineData("Breakdown", "Breakdown")]
+    [InlineData("Build", "Build")]
+    [InlineData("Drop", "Drop")]
+    [InlineData("Outro", "Outro")]
+    [InlineData("Interlude", "Verse")]
+    public void Cuepoints_kinds_of_section_as_Cuedecks_labels(string kind, string label) =>
+        Assert.Equal(label, CuepointLibrary.SectionLabel(kind, first: false));
+
+    [Fact]
+    public void A_trimmed_stretch_is_the_intro_at_the_start_and_the_outro_after()
+    {
+        Assert.Equal("Intro", CuepointLibrary.SectionLabel("Trim", first: true));
+        Assert.Equal("Outro", CuepointLibrary.SectionLabel("Trim", first: false));
+    }
+
     /// <summary>
     /// The beats that start a bar, as the DJ Edit timeline counts them.
     /// </summary>

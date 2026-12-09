@@ -895,4 +895,38 @@ public sealed class SongTimelinesTests : IDisposable
             Assert.Equal(a.Sections[i - 1].End, a.Sections[i].Start);
         Assert.Equal(40, a.Sections[^1].End);
     }
+
+    [Fact]
+    public void Sections_fixed_by_hand_in_Cuepoint_replace_the_analysed_ones()
+    {
+        var a = new SongAnalysis { Duration = 40, Sections = [new(0, 10, "Intro", 0.2, 0), new(10, 40, "Chorus", 0.8, 1)] };
+        var song = new DjSong { FixedSections = [(0.02, "Intro"), (5, "Groove"), (20, "Drop"), (30, "Groove"), (45, "Outro")] };
+        SongTimelines.ApplyFixedSections(a, song);
+        // From 0 to the end, past it left out; each as loud as the analysed sections it covers, on average.
+        Assert.Equal([0.0, 5, 20, 30], a.Sections.Select(x => x.Start));
+        Assert.Equal([5.0, 20, 30, 40], a.Sections.Select(x => x.End));
+        Assert.Equal(["Intro", "Verse", "Drop", "Verse"], a.Sections.Select(x => x.Label));
+        Assert.Equal([0.2, 0.6, 0.8, 0.8], a.Sections.Select(x => Math.Round(x.Energy, 6)));
+        Assert.Equal([0, 1, 2, 1], a.Sections.Select(x => x.Cluster)); // a kind that comes back, its cluster again
+
+        // None fixed: the analyser's stand.
+        var b = new SongAnalysis { Duration = 40, Sections = [new(0, 40, "Verse", 0.5, 0)] };
+        SongTimelines.ApplyFixedSections(b, new DjSong());
+        Assert.Equal("Verse", Assert.Single(b.Sections).Label);
+    }
+
+    [Fact]
+    public void Cuepoints_sections_are_the_ones_analysed_and_Cuedecks_own_edits_still_win()
+    {
+        var tl = Open([]);
+        var song = new DjSong { FixedSections = [(0, "Intro"), (20, "Drop")] };
+        var a = StructureAnalysis("Verse");
+        tl.AddStructure(tl.Path, a, song);
+        Assert.Equal(["Intro", "Drop"], tl.Structure!.Sections.Select(x => x.Label));
+        Assert.Equal(["Intro", "Drop"], a.AnalysedSections!.Select(x => x.Label)); // what "as analysed" goes back to
+        a.Sections[1] = a.Sections[1] with { Label = "Chorus" };
+        tl.StructureEdited();
+        tl.AddStructure(tl.Path, StructureAnalysis("Verse"), song);
+        Assert.Equal(["Intro", "Chorus"], tl.Structure!.Sections.Select(x => x.Label));
+    }
 }

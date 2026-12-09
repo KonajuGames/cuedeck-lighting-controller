@@ -1654,12 +1654,15 @@ sealed class SongTimelines : ISongTimelines
 
     /// <summary>
     /// Takes song <paramref name="path"/>'s freshly analysed structure (analysed away from the timeline, for
-    /// <see cref="GenerateInto"/>): VirtualDJ's grid on it, its saved edits too, kept as if the song had been opened.
+    /// <see cref="GenerateInto"/>): VirtualDJ's grid and Cuepoint's fixed sections on it, its saved edits too, kept as if the song had been opened.
     /// </summary>
     public void AddStructure(string path, SongAnalysis analysis, DjSong? song)
     {
         if (song is not null)
+        {
             ApplyVdjGrid(analysis, song);
+            ApplyFixedSections(analysis, song);
+        }
         DataFor(path);
         ApplySavedStructure(path, analysis);
         _structCache[path] = analysis;
@@ -1747,13 +1750,16 @@ sealed class SongTimelines : ISongTimelines
     }
 
     /// <summary>
-    /// A song's structure's been analysed: VirtualDJ's grid on it, its saved edits (unless it was re-analysed for
+    /// A song's structure's been analysed: VirtualDJ's grid and Cuepoint's fixed sections on it, its saved edits (unless it was re-analysed for
     /// Shift+Generate, which drops them and generates from it), kept for the session.
     /// </summary>
     internal void StructureReady(string path, SongAnalysis a, DjSong? song)
     {
         if (song is not null)
+        {
             ApplyVdjGrid(a, song);
+            ApplyFixedSections(a, song);
+        }
         var regenerate = _regenerate.Remove(path) && path == Path;
         if (regenerate)
             SongData().Remove("structure");
@@ -1777,6 +1783,49 @@ sealed class SongTimelines : ISongTimelines
         _regenerate.Add(Path);
         LoadStructure(Path, true);
         return true;
+    }
+
+    /// <summary>
+    /// Uses the sections a DJ fixed by hand in Cuepoint in place of the analyser's, as if analysed: so the song's own
+    /// saved edits still win, and putting it back as analysed goes back to them. Each is labelled as Cuedeck labels
+    /// its sections (<see cref="CuepointLibrary.SectionLabel"/>), as loud as the analysed sections it covers on
+    /// average (their energy weighted by how long they overlap), and in a cluster with the others of its label. Ones
+    /// starting past the song's end are left out, and the first starts at 0.
+    /// </summary>
+    public static void ApplyFixedSections(SongAnalysis a, DjSong song)
+    {
+        var starts = song.FixedSections.Where(x => x.Start < a.Duration).ToList();
+        if (starts.Count == 0)
+            return;
+        var analysed = a.Sections;
+        var clusters = new Dictionary<string, int>();
+        var sections = new List<SongSection>();
+        for (var i = 0; i < starts.Count; i++)
+        {
+            var start = i == 0 ? 0 : starts[i].Start;
+            var end = i + 1 < starts.Count ? starts[i + 1].Start : a.Duration;
+            var label = CuepointLibrary.SectionLabel(starts[i].Kind, first: i == 0);
+            if (!clusters.TryGetValue(label, out var cluster))
+                clusters[label] = cluster = clusters.Count;
+            sections.Add(new SongSection(start, end, label, MeanEnergy(analysed, start, end), cluster));
+        }
+        a.Sections = sections;
+    }
+
+    // How loud sections are between t0 and t1, on average over the time each covers: 0.5 where none do.
+    static double MeanEnergy(List<SongSection> sections, double t0, double t1)
+    {
+        double sum = 0, covered = 0;
+        foreach (var s in sections)
+        {
+            var overlap = Math.Min(s.End, t1) - Math.Max(s.Start, t0);
+            if (overlap > 0)
+            {
+                sum += s.Energy * overlap;
+                covered += overlap;
+            }
+        }
+        return covered > 0 ? sum / covered : 0.5;
     }
 
     /// <summary>
