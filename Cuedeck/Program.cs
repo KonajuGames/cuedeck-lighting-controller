@@ -135,7 +135,7 @@ static void Run(string[] args, ScreenshotTool.Request? capture, bool firstStart)
     // The logo on the taskbar and in Alt+Tab too.
     Images.SetWindowIcon(window);
 
-    using var gpu = new GpuContext(window, ENABLE_VALIDATION);
+    using var gpu = new GpuContext(window, VulkanValidation.Usable(ENABLE_VALIDATION));
     using var renderer = new Renderer(gpu, window, atlas);
     using var scenePass = new ScenePass(gpu);
     renderer.PrePass = scenePass;

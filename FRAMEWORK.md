@@ -105,3 +105,6 @@ The port's source, sLight, is frozen at commit `406366d` of `slight-dmx-controll
 - `Audio/AudioDecoder.cs`, `Audio/MediaFoundationDecoder.cs`, `Audio/PcmAudio.cs` (slice 4c): Cuepoint's
   `Brutality/Audio` decoders (SDL_mixer, and Media Foundation for M4A/AAC), unchanged but for the namespace, to decode
   songs for analysis.
+- `VulkanValidation.cs`: Cuepoint's (`eece3d4`), unchanged but for the name. It turns a debug build's validation off
+  when the installed layer is older than Vulkan 1.3, since an old layer can crash on dynamic rendering, and no
+  exception catches that crash.
