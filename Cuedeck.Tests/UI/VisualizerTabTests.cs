@@ -43,7 +43,8 @@ public sealed class VisualizerTabTests : ConsoleHarness
     void TypeInto(NumberBox box, string text)
     {
         Click(All(box).OfType<TextBox>().First());
-        Ui.KeyDown(Key.A, Modifiers.Control);
+        // Select all: Cmd+A on a Mac, which comes with Control as Cmd always does (GlfwUiInput).
+        Ui.KeyDown(Key.A, OperatingSystem.IsMacOS() ? Modifiers.Super | Modifiers.Control : Modifiers.Control);
         Type(text);
         Ui.KeyDown(Key.Enter, Modifiers.None);
         Frame();
@@ -163,7 +164,10 @@ public sealed class VisualizerTabTests : ConsoleHarness
         Assert.StartsWith("Saved shot_", Screen.StatusText);
         Assert.Equal([_viz.RenderFolder], opened);
 
-        // Record: frames as they're due, then Stop finishes the MP4 (silent here: no sound to capture).
+        // Record: frames as they're due, then Stop finishes the MP4 (silent here: no sound to capture). Media
+        // Foundation's, so Windows only.
+        if (!OperatingSystem.IsWindows())
+            return;
         Click(Find<Button>(b => b.Text == "Record"));
         Assert.True(_viz.IsRecording);
         Assert.Equal("Stop", Find<Button>(b => b.Text is "Stop").Text);

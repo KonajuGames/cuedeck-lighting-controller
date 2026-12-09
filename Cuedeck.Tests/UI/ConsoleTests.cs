@@ -133,7 +133,7 @@ public sealed class ConsoleTests : ConsoleHarness
         Click(MenuTitle("File"));
         Assert.Equal("File", bar.OpenTitle);
         var menu = Ui.Elements.OfType<ContextMenu>().Single();
-        Assert.Equal(["New Show", "Load Show…", "Save Show", "Save Show As…", "Save Preset", "Load Preset", "Options…", "Exit"], menu.ItemTexts);
+        Assert.Equal(["New Show", "Load Show…", "Save Show", "Save Show As…", "Save Preset", "Load Preset", "Options…", OperatingSystem.IsMacOS() ? "Quit" : "Exit"], menu.ItemTexts);
         Assert.Equal(3, All(menu).OfType<Divider>().Count());
         Assert.True(MenuItemCalled("New Show").ScreenPosition.Y >= bar.ScreenPosition.Y + bar.Size.Y - 1);
         Assert.True(MenuTitle("File").Lit);
@@ -196,7 +196,7 @@ public sealed class ConsoleTests : ConsoleHarness
         Assert.Equal("Load Show…", menu.HighlightedText);
         Press(Key.Up);
         Press(Key.Up);
-        Assert.Equal("Exit", menu.HighlightedText);
+        Assert.Equal(OperatingSystem.IsMacOS() ? "Quit" : "Exit", menu.HighlightedText);
         Press(Key.Down);
         Assert.Equal("New Show", menu.HighlightedText);
 

@@ -214,7 +214,7 @@ public sealed class DjEditTests : IDisposable
         Assert.True(_browser.HasTimelinesMark(songs + "/c.mp3"));
         // The track menu; Remove Lighting Timelines asks, then deletes and unmarks.
         var menu = _view.TrackMenu([_browser.RowFor(songs + "/a.mp3")!]);
-        Assert.Equal(["Open Timeline", "Show in File Explorer", "Copy Path", "Regenerate Lighting Timelines", "Remove Lighting Timelines…"], menu.Select(i => i.Text));
+        Assert.Equal(["Open Timeline", OperatingSystem.IsMacOS() ? "Show in Finder" : "Show in File Explorer", "Copy Path", "Regenerate Lighting Timelines", "Remove Lighting Timelines…"], menu.Select(i => i.Text));
         menu[^1].Chosen();
         Frame();
         Assert.True(_confirm.Visible && _browser.HasTimelinesMark(songs + "/a.mp3")); // nothing removed until it's confirmed

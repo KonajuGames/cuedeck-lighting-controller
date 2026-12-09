@@ -55,7 +55,8 @@ public class MainScreenTests
         Assert.False(screen.TitleBar.IsCaption(new float2(400, TitleBar.HEIGHT + 10)));
     }
 
-    [Fact]
+    // The title bar has its own window buttons on Windows; a Mac's window has the Mac's.
+    [WindowsFact]
     public void The_close_button_asks_to_close()
     {
         var (ui, screen) = LaidOut(new float2(1366, 820));

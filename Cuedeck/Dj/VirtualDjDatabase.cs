@@ -469,7 +469,7 @@ sealed class VirtualDjDatabase
     }
 
     /// <summary>
-    /// A music file's entry, or null. Slashes and (on Windows) letter case don't matter.
+    /// A music file's entry, or null. Slashes and (on Windows and the Mac) letter case don't matter.
     /// </summary>
     public DjSong? FindSong(string filePath) => _songs.GetValueOrDefault(PathKey(filePath));
 
@@ -574,12 +574,13 @@ sealed class VirtualDjDatabase
     }
 
     /// <summary>
-    /// A path to look songs up by: forward slashes, and lower case on Windows, whose files don't mind case.
+    /// A path to look songs up by: forward slashes, and lower case on Windows and the Mac, whose files don't mind case
+    /// (a Mac's disk doesn't, as it comes).
     /// </summary>
     public static string PathKey(string p)
     {
         var k = p.Replace('\\', '/');
-        return OperatingSystem.IsWindows() ? k.ToLowerInvariant() : k;
+        return OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? k.ToLowerInvariant() : k;
     }
 
     /// <summary>

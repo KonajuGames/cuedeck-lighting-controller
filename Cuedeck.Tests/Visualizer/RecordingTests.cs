@@ -35,7 +35,8 @@ public sealed class RecordingTests : IDisposable
         Assert.Equal("shot_2026-11-15_21-04-05.png", Pictures.Stamped("shot", "png", new DateTime(2026, 11, 15, 21, 4, 5)));
     }
 
-    [Fact]
+    // Media Foundation's.
+    [WindowsFact]
     public void An_MP4_with_its_sound()
     {
         var path = _dir.File("rec.mp4");
